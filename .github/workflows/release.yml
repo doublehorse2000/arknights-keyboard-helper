@@ -1,0 +1,74 @@
+name: Release macOS app
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build and package the Apple silicon app
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          app='明日方舟键位助手.app'
+          zip="ArknightsKeys-${GITHUB_REF_NAME}-macos-arm64.zip"
+          ARKNIGHTS_KEYS_VERSION="$version" ./build.sh "dist/$app"
+
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+          shasum -a 256 "$zip" > SHA256SUMS.txt
+          shasum -a 256 -c SHA256SUMS.txt
+
+          extracted="$RUNNER_TEMP/arknights-release-check"
+          mkdir "$extracted"
+          ditto -x -k "$zip" "$extracted"
+          bundle="$extracted/$app/Contents"
+          codesign --verify --strict "$extracted/$app"
+          test "$(lipo -archs "$bundle/MacOS/ArknightsKeys")" = arm64
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Info.plist")" = "$version"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          zip="ArknightsKeys-${tag}-macos-arm64.zip"
+          if state=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$state" == true ]]; then
+              gh release upload "$tag" "dist/$zip" dist/SHA256SUMS.txt --clobber
+              gh release edit "$tag" --draft=false
+            else
+              assets=$(gh release view "$tag" --json assets --jq '.assets[].name')
+              grep -Fxq "$zip" <<< "$assets"
+              grep -Fxq SHA256SUMS.txt <<< "$assets"
+              printf 'Release %s already has both assets.\n' "$tag"
+            fi
+            exit 0
+          fi
+
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          下载 Assets 中的 macOS ZIP，解压后将「明日方舟键位助手.app」移到「应用程序」。支持 Apple 芯片 Mac 和 macOS 14 或更新版本。
+
+          该版本使用临时签名，未经过 Apple 公证。首次打开时 macOS 可能要求单独批准。打开助手后，在键位设置中开启辅助功能和屏幕录制。
+
+          `SHA256SUMS.txt` 包含 ZIP 的 SHA-256 校验值。
+          NOTES
+          gh release create "$tag" "dist/$zip" dist/SHA256SUMS.txt \
+            --verify-tag --title "明日方舟键位助手 $tag" --notes-file "$RUNNER_TEMP/release-notes.md"

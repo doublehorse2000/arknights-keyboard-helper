@@ -2,7 +2,15 @@
 
 为 Apple 芯片 Mac 上运行的 iOS 版《明日方舟》提供键位映射。助手常驻菜单栏，游戏位于前台时才注册快捷键。每次按键触发一次游戏内点击。
 
-## 构建与安装
+## 下载与安装
+
+从 [Releases](https://github.com/doublehorse2000/arknights-keyboard-helper/releases/latest) 下载 `ArknightsKeys-…-macos-arm64.zip`，解压后把「明日方舟键位助手.app」移到「应用程序」。发布版适用于 Apple 芯片 Mac 和 macOS 14 或更新版本。
+
+发布版使用临时签名，未经过 Apple 公证。核对下载来源后，可按 Apple 的说明批准首次打开。 [Apple 支持](https://support.apple.com/zh-cn/102445)
+
+菜单栏键盘图标中的「键位设置」提供两个权限入口。开启「辅助功能」以发送鼠标点击，开启「屏幕录制」以识别游戏按钮和显示取点预览。如果 macOS 提示退出并重新打开助手，选择该选项。常驻助手可从菜单栏暂停或退出，也可以在设置中开启「登录时启动」。
+
+## 从源码构建
 
 需要 Apple 芯片 Mac、macOS 14 或更新版本，以及带 macOS 14 SDK 或更新 SDK 的 Xcode 命令行工具。游戏默认从 `/Applications/Arknights.app` 打开。
 
@@ -13,7 +21,9 @@ open 'dist/明日方舟键位助手.app'
 
 可以把生成的 `.app` 移到「应用程序」后再开启权限，也可以用 `./build.sh '/path/to/明日方舟键位助手.app'` 指定一个新的输出位置。重新构建后，macOS 可能要求再次授权临时签名的应用。
 
-菜单栏键盘图标中的「键位设置」提供两个权限入口。开启「辅助功能」以发送鼠标点击，开启「屏幕录制」以识别游戏按钮和显示取点预览。如果 macOS 提示退出并重新打开助手，选择该选项。常驻助手可从菜单栏暂停或退出，也可以在设置中开启「登录时启动」。
+## 发布新版本
+
+从要发布的提交创建并推送 `vX.Y.Z` 标签。GitHub Actions 会用标签版本构建 `.app`，校验压缩包中的签名和架构，再将 ZIP 和 `SHA256SUMS.txt` 上传到对应的 GitHub Release。
 
 ## 默认键位
 
