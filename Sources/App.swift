@@ -196,6 +196,54 @@ final class Assistant: NSObject, NSApplicationDelegate, ObservableObject {
     private let detector = Detector(resources: Bundle.main.resourceURL!)
     private var isGameFrontmost: Bool { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == gameID }
 
+    private static let menuBarIcon: NSImage = {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.black.setFill()
+
+            let bell = NSBezierPath()
+            bell.move(to: NSPoint(x: 1, y: 8.7))
+            bell.curve(to: NSPoint(x: 9.2, y: 16.6), controlPoint1: NSPoint(x: 1.7, y: 13.7),
+                       controlPoint2: NSPoint(x: 4.9, y: 16.6))
+            bell.curve(to: NSPoint(x: 17.1, y: 8.8), controlPoint1: NSPoint(x: 13.7, y: 16.6),
+                       controlPoint2: NSPoint(x: 16.6, y: 12.7))
+            bell.curve(to: NSPoint(x: 12, y: 8.6), controlPoint1: NSPoint(x: 15.9, y: 7.2),
+                       controlPoint2: NSPoint(x: 13.9, y: 7.1))
+            bell.curve(to: NSPoint(x: 6.6, y: 8.5), controlPoint1: NSPoint(x: 10.7, y: 7.1),
+                       controlPoint2: NSPoint(x: 8, y: 7.1))
+            bell.curve(to: NSPoint(x: 1, y: 8.7), controlPoint1: NSPoint(x: 4.5, y: 6.9),
+                       controlPoint2: NSPoint(x: 2.5, y: 7.3))
+            bell.close()
+            // A single cutout catches the light on the translucent canopy.
+            bell.move(to: NSPoint(x: 3.9, y: 10.3))
+            bell.curve(to: NSPoint(x: 9.2, y: 14.9), controlPoint1: NSPoint(x: 4.1, y: 13),
+                       controlPoint2: NSPoint(x: 6.9, y: 15.2))
+            bell.curve(to: NSPoint(x: 3.9, y: 10.3), controlPoint1: NSPoint(x: 7.2, y: 14),
+                       controlPoint2: NSPoint(x: 5.5, y: 12.2))
+            bell.close()
+            bell.windingRule = .evenOdd
+            bell.fill()
+
+            let tendrils = NSBezierPath()
+            tendrils.move(to: NSPoint(x: 4.4, y: 8.1))
+            tendrils.curve(to: NSPoint(x: 2.9, y: 2.9), controlPoint1: NSPoint(x: 3, y: 6.3),
+                           controlPoint2: NSPoint(x: 6.3, y: 4.6))
+            tendrils.move(to: NSPoint(x: 9.2, y: 8))
+            tendrils.curve(to: NSPoint(x: 8.1, y: 1.3), controlPoint1: NSPoint(x: 6.7, y: 5.6),
+                           controlPoint2: NSPoint(x: 11.2, y: 3.4))
+            tendrils.move(to: NSPoint(x: 13.9, y: 8.1))
+            tendrils.curve(to: NSPoint(x: 13.5, y: 2.9), controlPoint1: NSPoint(x: 11.5, y: 6.4),
+                           controlPoint2: NSPoint(x: 15.7, y: 4.7))
+            tendrils.lineWidth = 1.55
+            tendrils.lineCapStyle = .round
+            NSColor.black.setStroke()
+            tendrils.stroke()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "明日方舟键位助手"
+        return image
+    }()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let bytes = try? Data(contentsOf: Self.preferences) {
             do {
@@ -205,7 +253,7 @@ final class Assistant: NSObject, NSApplicationDelegate, ObservableObject {
             }
         }
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        status.button?.image = NSImage(systemSymbolName: "keyboard", accessibilityDescription: "明日方舟键位助手")
+        status.button?.image = Self.menuBarIcon
         status.button?.toolTip = "明日方舟键位助手"
         hotkeys.action = { [weak self] key in self?.handle(key) }
         self.notification = NSWorkspace.shared.notificationCenter.addObserver(

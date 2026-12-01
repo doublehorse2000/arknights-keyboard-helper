@@ -29,8 +29,10 @@ struct SettingsView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Image(systemName: "keyboard").font(.system(size: 27))
-                .foregroundStyle(Color.accentColor)
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 40, height: 40)
+                .accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text("明日方舟键位助手").font(.title2.weight(.semibold))
                 Text("仅在《明日方舟》位于前台时响应。").foregroundStyle(.secondary)
