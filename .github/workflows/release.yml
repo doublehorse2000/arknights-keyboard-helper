@@ -4,9 +4,18 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vX.Y.Z)
+        required: true
+        type: string
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -19,16 +28,24 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: Validate the tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'A release tag must have the form vX.Y.Z.' >&2
+            exit 1
+          fi
+
       - name: Checkout the release tag
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
       - name: Build and package the Apple silicon app
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           app='明日方舟键位助手.app'
-          zip="ArknightsKeys-${GITHUB_REF_NAME}-macos-arm64.zip"
+          zip="ArknightsKeys-${RELEASE_TAG}-macos-arm64.zip"
           ARKNIGHTS_KEYS_VERSION="$version" ./build.sh "dist/$app"
 
           cd dist
@@ -48,7 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$GITHUB_REF_NAME"
+          tag="$RELEASE_TAG"
           zip="ArknightsKeys-${tag}-macos-arm64.zip"
           if state=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
             if [[ "$state" == true ]]; then

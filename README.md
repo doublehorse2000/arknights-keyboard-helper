@@ -25,6 +25,8 @@ open 'dist/明日方舟键位助手.app'
 
 从要发布的提交创建并推送 `vX.Y.Z` 标签。GitHub Actions 会用标签版本构建 `.app`，校验压缩包中的签名和架构，再将 ZIP 和 `SHA256SUMS.txt` 上传到对应的 GitHub Release。
 
+已有标签可在 **Actions → Release macOS app → Run workflow** 中重新触发，选择 `main` 并填入标签。
+
 ## 默认键位
 
 | 按键 | 操作 |
